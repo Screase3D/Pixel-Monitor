@@ -1,0 +1,9 @@
+# Builds
+firmware/.pio/
+windows/build/
+test/testserver
+test/ui_html.h
+test/u8g2/
+test/*.png
+__pycache__/
+*.o

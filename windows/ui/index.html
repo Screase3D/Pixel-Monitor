@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelMon – Einstellungen</title>
+<link rel="icon" href="data:image/png;base64,__FAVICON__">
+<style>
+:root {
+  --bg: #1c2229;
+  --panel: #232a33;
+  --raise: #2b333e;
+  --line: #333d49;
+  --text: #e6ebf1;
+  --muted: #8f9bab;
+  --pcb: #174a7a;
+  --pcb-dark: #10365a;
+  --pad: #c9a650;
+  --glass: #05080b;
+  --pixel: #eaf2ff;
+  --led: #3d9bff;
+  --ok: #5cc98f;
+  --warn: #f0b44c;
+  --crit: #ff6a5c;
+  --display: "Bahnschrift", "DIN Alternate", "Barlow Semi Condensed", "Fira Sans", sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, sans-serif;
+  --r: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--body);
+  display: grid;
+  grid-template-columns: 372px 1fr;
+  overflow: hidden;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--led); outline-offset: 2px; }
+.num { font-family: var(--display); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- Hardware */
+.device {
+  background: linear-gradient(180deg, #20272f, #1a2027);
+  border-right: 1px solid var(--line);
+  padding: 28px 26px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand h1 { font: 600 22px/1 var(--display); margin: 0; letter-spacing: .2px; }
+.brand span { color: var(--muted); font-size: 12px; }
+
+.board {
+  position: relative;
+  width: 320px;
+  height: 236px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 16px 16px, var(--bg) 6px, var(--pad) 7px, var(--pad) 9px, transparent 10px),
+    radial-gradient(circle at calc(100% - 16px) 16px, var(--bg) 6px, var(--pad) 7px, var(--pad) 9px, transparent 10px),
+    linear-gradient(160deg, var(--pcb), var(--pcb-dark));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 18px 40px -18px rgba(0,0,0,.7);
+}
+.board .silk { position: absolute; color: rgba(255,255,255,.78); font: 600 9px/1 var(--display); letter-spacing: .6px; }
+.screen {
+  position: absolute; left: 16px; top: 34px;
+  width: 288px; height: 160px;
+  background: var(--glass);
+  border-radius: 4px;
+  box-shadow: 0 0 0 5px #0d1217, 0 0 0 6px rgba(255,255,255,.07);
+  overflow: hidden;
+}
+.screen canvas { width: 288px; height: 160px; display: block; image-rendering: pixelated; }
+.screen .empty[hidden] { display: none; }
+.screen .empty {
+  position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  color: #5b6877; font-size: 12px; padding: 20px;
+}
+.screen::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,255,255,.07), transparent 38%);
+}
+.led {
+  position: absolute; right: 22px; top: 205px; width: 9px; height: 9px; border-radius: 2px;
+  background: #0b2440; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  transition: background .08s, box-shadow .08s;
+}
+.boot {
+  position: absolute; left: 22px; top: 202px;
+  width: 30px; height: 20px; border-radius: 4px; border: 0; cursor: pointer;
+  background: linear-gradient(#e9e3d3, #bfb7a3);
+  box-shadow: 0 2px 0 #7f786a, inset 0 0 0 1px rgba(0,0,0,.2);
+}
+.boot:active, .boot.held { transform: translateY(2px); box-shadow: 0 0 0 #7f786a, inset 0 0 0 1px rgba(0,0,0,.2); }
+.usb {
+  position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  width: 44px; height: 12px; border-radius: 5px; background: linear-gradient(#c7ccd3, #8b929b);
+}
+
+.status { display: grid; gap: 6px; }
+.status .line { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(92,201,143,.18); }
+.dot.wait { background: var(--warn); }
+.status p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.status p b { color: var(--text); font-weight: 500; }
+.notice {
+  border-left: 3px solid var(--warn); background: rgba(240,180,76,.08);
+  padding: 9px 12px; border-radius: 0 8px 8px 0; font-size: 12.5px; color: #f3d9a6;
+}
+.notice[hidden] { display: none; }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  border: 1px solid var(--line); background: var(--raise); border-radius: 8px;
+  padding: 7px 12px; cursor: pointer;
+}
+.btn:hover { border-color: #46525f; }
+.btn:disabled { opacity: .45; cursor: default; }
+.say { display: flex; gap: 8px; }
+.say input { flex: 1; min-width: 0; }
+.device .hint { color: var(--muted); font-size: 12px; margin: -4px 0 0; }
+
+/* ---------------------------------------------------------------- Rechte Seite */
+main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.tabs {
+  display: flex; gap: 4px; padding: 18px 28px 0; border-bottom: 1px solid var(--line);
+  position: relative;
+}
+.tab {
+  border: 0; background: none; padding: 10px 14px 13px; cursor: pointer; color: var(--muted);
+  font: 500 15px/1 var(--display); position: relative;
+}
+.tab[aria-selected="true"] { color: var(--text); }
+.tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0;
+  background: var(--led);
+}
+.saved { margin-left: auto; align-self: center; color: var(--muted); font-size: 12.5px; opacity: 0; transition: opacity .25s; }
+.saved.show { opacity: 1; }
+.content { overflow-y: auto; padding: 22px 28px 40px; flex: 1; }
+.pane { max-width: 760px; }
+.pane[hidden] { display: none; }
+.pane > p.lead { color: var(--muted); margin: 0 0 18px; max-width: 62ch; }
+
+/* Seitenliste */
+.pages { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--panel); }
+.prow {
+  display: grid;
+  grid-template-columns: 22px 42px minmax(120px, 1fr) 64px 76px 150px 30px;
+  align-items: center; gap: 12px;
+  padding: 10px 14px; border-top: 1px solid var(--line);
+}
+.prow:first-child { border-top: 0; }
+@media (max-width: 980px) { .phead { display: none; } }
+.prow.off .name, .prow.off .val { opacity: .45; }
+.prow.dragging { opacity: .4; }
+.prow.over { box-shadow: inset 0 2px 0 var(--led); }
+.grip {
+  width: 22px; height: 30px; border: 0; background: none; cursor: grab; padding: 0;
+  display: grid; place-items: center; color: #5f6b79;
+}
+.grip svg { display: block; }
+.name b { display: block; font-weight: 600; }
+.name input[type=text] {
+  margin-top: 4px; width: 100%; max-width: 200px; padding: 3px 7px; font-size: 12.5px;
+  background: transparent; border: 1px solid transparent; border-radius: 6px; color: var(--muted);
+}
+.name input[type=text]:hover { border-color: var(--line); }
+.name input[type=text]:focus { border-color: var(--led); color: var(--text); background: var(--bg); outline: none; }
+.spark { width: 64px; height: 22px; display: block; overflow: visible; }
+.spark polyline { fill: none; stroke: #5d7fa6; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.spark.l1 polyline { stroke: var(--warn); }
+.spark.l2 polyline { stroke: var(--crit); }
+.show {
+  width: 30px; height: 30px; border-radius: 7px; border: 1px solid transparent; background: none; cursor: pointer;
+  color: var(--muted); display: grid; place-items: center; padding: 0;
+}
+.show:hover:not(:disabled) { border-color: var(--line); color: var(--text); background: var(--raise); }
+.show:disabled { opacity: .3; cursor: default; }
+.val { font: 600 17px/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.val small { font: 500 12px var(--body); color: var(--muted); margin-left: 3px; }
+.val.na { font: 12px var(--body); color: var(--muted); white-space: normal; text-align: right; }
+.val.l1 { color: var(--warn); }
+.val.l2 { color: var(--crit); }
+.thr { display: grid; grid-template-columns: 56px 56px 26px; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; }
+.thr input { width: 56px; padding: 5px 6px; text-align: right; }
+.thr .none { grid-column: 1 / -1; }
+.phead { padding-top: 8px; padding-bottom: 8px; color: var(--muted); font-size: 12px; background: var(--raise); }
+.phead .thr span { white-space: nowrap; }
+.phead > :nth-child(5) { text-align: right; }
+.thr > span:last-child { min-width: 34px; }
+.thr input::-webkit-inner-spin-button, .thr input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.thr input { -moz-appearance: textfield; appearance: textfield; }
+.thr .w { border-color: rgba(240,180,76,.45); }
+.thr .c { border-color: rgba(255,106,92,.45); }
+.thr span.none { opacity: .6; }
+
+/* Formulare */
+.group { padding: 4px 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.group:last-child { border-bottom: 0; }
+.group h2 { font: 600 17px/1.2 var(--display); margin: 0 0 12px; }
+.field { display: grid; grid-template-columns: 210px 1fr; gap: 6px 18px; align-items: center; margin: 12px 0; }
+.field > label, .field > .lbl { color: var(--text); }
+.field .hint { grid-column: 2; color: var(--muted); font-size: 12.5px; margin-top: -2px; }
+input[type=text], input[type=number], input[type=time], select {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px;
+}
+input[type=text]:focus, input[type=number]:focus, input[type=time]:focus, select:focus { border-color: var(--led); outline: none; }
+.field > .seg, .field > .switch, .field > input, .field > select, .field > .times, .field > span { justify-self: start; }
+.seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--raise); color: var(--text); box-shadow: inset 0 0 0 1px #46525f; }
+.range { display: flex; align-items: center; gap: 12px; }
+.range input { flex: 1; max-width: 300px; accent-color: var(--led); }
+.range output { min-width: 64px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.switch { position: relative; width: 42px; height: 24px; flex: none; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch span {
+  position: absolute; inset: 0; border-radius: 12px; background: #3a4450; transition: background .15s; pointer-events: none;
+}
+.switch span::after {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #dfe5ec; transition: transform .15s;
+}
+.switch input:checked + span { background: var(--led); }
+.switch input:checked + span::after { transform: translateX(18px); }
+.switch input:focus-visible + span { outline: 2px solid var(--led); outline-offset: 2px; }
+.times { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.radios { display: grid; gap: 8px; }
+.radio {
+  display: grid; grid-template-columns: 20px 1fr; gap: 2px 10px; padding: 10px 12px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--panel); cursor: pointer;
+}
+.radio input { margin: 3px 0 0; accent-color: var(--led); }
+.radio small { grid-column: 2; color: var(--muted); }
+.radio:has(input:checked) { border-color: var(--led); }
+.kv { display: grid; grid-template-columns: 210px 1fr; gap: 8px 18px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+
+.offline {
+  position: fixed; inset: 0; background: rgba(20,24,29,.86); display: none; place-items: center; z-index: 9;
+}
+.offline.show { display: grid; }
+.offline div { max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 26px 28px; }
+.offline h2 { font: 600 20px var(--display); margin: 0 0 8px; }
+.offline p { color: var(--muted); margin: 0; }
+
+@media (max-width: 980px) {
+  body { grid-template-columns: 1fr; overflow: auto; }
+  .device { border-right: 0; border-bottom: 1px solid var(--line); }
+  main { overflow: visible; }
+  .prow { grid-template-columns: 22px 42px 1fr 80px 30px; }
+  .prow .spark { display: none; }
+  .prow .thr { grid-column: 3 / -1; grid-row: 2; }
+  .field, .kv { grid-template-columns: 1fr; }
+  .field .hint { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* v2.2 */
+.lang { margin-left: auto; align-self: center; }
+.lang .seg button { padding: 4px 10px; font-size: 12.5px; }
+.saved { margin-left: 14px; }
+.sensor-pick { margin-top: 6px; display: flex; gap: 6px; align-items: center; }
+.sensor-pick select { max-width: 260px; font-size: 12.5px; padding: 4px 6px; }
+.sensor-pick small { color: var(--muted); }
+</style>
+</head>
+<body>
+<aside class="device">
+  <div class="brand"><h1>PixelMon</h1><span id="ver"></span></div>
+
+  <div class="board" id="board">
+    <span class="silk" style="left:34px;top:13px">ESP32-C3</span>
+    <span class="silk" style="right:34px;top:13px">0.42" OLED</span>
+    <div class="screen">
+      <canvas id="oled" width="288" height="160"></canvas>
+      <div class="empty" id="oledEmpty"></div>
+    </div>
+    <button class="boot" id="boot"></button>
+    <span class="silk" style="left:58px;top:209px">BOOT</span>
+    <span class="silk" style="right:38px;top:207px">LED</span>
+    <i class="led" id="led" aria-hidden="true"></i>
+    <i class="usb" aria-hidden="true"></i>
+  </div>
+  <p class="hint" data-i18n="boardHint"></p>
+
+  <div class="status" aria-live="polite">
+    <div class="line"><i class="dot" id="dot"></i><span id="stText"></span></div>
+    <p><span data-i18n="gpuLbl"></span> <b id="srcGpu">–</b></p>
+    <p><span data-i18n="cpuLbl"></span> <b id="srcCpu">–</b></p>
+  </div>
+  <div class="notice" id="fwNotice" hidden></div>
+  <div class="notice" id="cpuNotice" hidden data-i18n="cpuNotice"></div>
+
+  <div class="actions">
+    <button class="btn" id="aIdentify" data-i18n="identify"></button>
+    <button class="btn" id="aLed" data-i18n="ledTest"></button>
+  </div>
+  <form class="say" id="sayForm">
+    <input type="text" id="sayText" maxlength="90">
+    <button class="btn" type="submit" data-i18n="send"></button>
+  </form>
+</aside>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="pages" aria-selected="true" data-i18n="tabPages"></button>
+    <button class="tab" role="tab" data-tab="display" aria-selected="false" data-i18n="tabDisplay"></button>
+    <button class="tab" role="tab" data-tab="led" aria-selected="false" data-i18n="tabLed"></button>
+    <button class="tab" role="tab" data-tab="button" aria-selected="false" data-i18n="tabButton"></button>
+    <button class="tab" role="tab" data-tab="system" aria-selected="false" data-i18n="tabSystem"></button>
+    <div class="lang" id="langBox"></div>
+    <span class="saved" id="saved" data-i18n="saved"></span>
+  </div>
+  <div class="content">
+    <section class="pane" id="pane-pages">
+      <p class="lead" data-i18n="pagesLead"></p>
+      <div class="pages" id="pages"></div>
+    </section>
+    <section class="pane" id="pane-display" hidden></section>
+    <section class="pane" id="pane-led" hidden></section>
+    <section class="pane" id="pane-button" hidden></section>
+    <section class="pane" id="pane-system" hidden></section>
+  </div>
+</main>
+
+<div class="offline" id="offline" role="alertdialog" aria-labelledby="offT">
+  <div><h2 id="offT" data-i18n="offTitle"></h2><p data-i18n="offText"></p></div>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- Texte
+const I18N = {
+  de: {
+    title: "PixelMon – Einstellungen", version: "Version {v}",
+    boardHint: "Der Taster hier funktioniert wie der echte.", boardLabel: "ESP32-C3 mit Live-Anzeige",
+    bootTitle: "BOOT-Taster: klicken = nächste Seite, gedrückt halten = lange Aktion", bootAria: "BOOT-Taster drücken",
+    oledAria: "Live-Bild des Displays", oledNone: "Noch kein Bild vom ESP", oledWait: "Kein ESP verbunden. Einstecken, dann erscheint hier das Live-Bild.",
+    oledConnecting: "Verbinde …",
+    gpuLbl: "GPU:", cpuLbl: "CPU-Watt und -Temperatur:",
+    cpuNotice: "Für CPU-Watt und CPU-Temperatur LibreHardwareMonitor als Administrator starten (oder HWiNFO mit „Shared Memory Support“).",
+    fwOld: "Auf dem ESP läuft Firmware {fw}. Für alle Funktionen (u. a. Sprache, Live-Bild, Seite direkt zeigen) bitte die aktuelle PixelMon-Firmware flashen.",
+    identify: "Display blinken lassen", ledTest: "LED testen", send: "Senden", sayPh: "Pixel etwas sagen lassen", sayAria: "Nachricht für Pixel",
+    tabPages: "Seiten", tabDisplay: "Display", tabLed: "LED", tabButton: "Taster & Pixel", tabSystem: "System", saved: "Gespeichert",
+    tabsAria: "Einstellungen",
+    pagesLead: "Eingeschaltete Seiten erscheinen auf dem Display in dieser Reihenfolge. Zum Umsortieren am Griff ziehen (oder Griff fokussieren und Pfeiltasten nutzen). Beschriftung leer lassen für den Standardtext. Warnung und Kritisch gelten ab dem eingetragenen Wert. Das Monitor-Symbol rechts holt eine Seite sofort aufs Display.",
+    hOn: "An", hPage: "Seite und Beschriftung", hTrend: "Verlauf", hNow: "Jetzt", hWarn: "Warnung", hCrit: "Kritisch",
+    move: "{n} verschieben (Pfeil hoch/runter)", showAria: "{n} jetzt auf dem Display zeigen", showTitle: "Jetzt auf dem Display zeigen",
+    onAria: "{n} anzeigen", labelAria: "Beschriftung auf dem Display für {n}", datePh: "Datum",
+    warnAb: "Warnung ab", critAb: "Kritisch ab", noThr: "keine Warnschwellen", face: "Gesicht",
+    needLhm: "braucht LHM / HWiNFO", na: "nicht verfügbar",
+    csPick: "Sensor wählen …", csLoading: "Sensoren werden geladen …", csNone: "LibreHardwareMonitor oder HWiNFO starten",
+    csAria: "Sensor für {n}", csNoneChosen: "kein Sensor gewählt", csMissing: "{s} (gerade nicht gefunden)",
+    gAlign: "Ausrichtung", fRot: "Drehung", rot0: "Normal", rot2: "Um 180° gedreht", hRot: "Für Boards, die mit dem USB-Stecker nach oben stehen.",
+    gBright: "Helligkeit", fBright: "Helligkeit", fNoPc: "Ohne PC", noPc0: "Pixel zeigen", noPc1: "Display aus", hNoPc: "Wenn PixelMon nicht läuft oder der PC schläft.",
+    gSwitch: "Seitenwechsel", fAuto: "Automatisch wechseln", off: "aus", hAuto: "Langer Druck auf den Taster schaltet das auch am Gerät um (siehe Taster & Pixel).",
+    gGraph: "Verlaufsgrafik", fGraph: "Darstellung", gr0: "Fläche", gr1: "Linie", gr2: "Aus", fScale: "Skalierung", sc0: "Fest", sc1: "Automatisch",
+    hScale: "Automatisch zoomt auf den Bereich der letzten 72 Werte, kleine Schwankungen werden sichtbar.",
+    gQuiet: "Ruhezeiten", fNight: "Nachtmodus", fNightRange: "Zeitraum", to: "bis", from: "Beginn", until: "Ende",
+    fNightBright: "Helligkeit nachts", dispOff: "Display aus",
+    fLocked: "Bei gesperrtem PC", lk0: "Normal", lk1: "Aus", lk2: "Nur Uhr", lk3: "Nur Pixel", hLocked: "Gilt für Win + L und den Sperrbildschirm.",
+    fMonOff: "Aus, wenn Monitor aus", hMonOff: "Folgt der Energieoption „Bildschirm ausschalten“.",
+    gWarn: "Warnungen", fLedWarn: "Bei Warnung", lw0: "Aus", lw1: "Blinken", lw2: "Pulsieren", lw3: "Dauerlicht",
+    fLedCrit: "Bei kritischem Wert", lc1: "Schnell blinken", lc2: "Schnell pulsieren",
+    fJump: "Zur Seite springen", hJump: "Bei einer neuen Warnung zeigt das Display sofort die betroffene Seite.",
+    gIdle: "Ohne Warnung", fLed: "LED", li1: "Helligkeit = Last", li2: "Herzschlag", li3: "Glimmen", hLed: "Der Herzschlag wird schneller, je mehr CPU oder GPU zu tun haben.",
+    fLedMax: "Maximale Helligkeit", hLedMax: "Die blaue LED ist sehr hell, nachts hilft ein niedriger Wert.",
+    gLong: "Langer Druck auf den Taster", lpAria: "Aktion bei langem Druck",
+    lp0: "Auto-Wechsel an/aus", lp0h: "Seiten wechseln von allein, nochmal lang drücken stoppt.",
+    lp1: "Display an/aus", lp1h: "Schaltet Display und LED ab, ein kurzer Druck weckt sie wieder.",
+    lp2: "Zu Pixel springen", lp2h: "Zeigt die Pixel-Seite (oder die erste Seite, falls Pixel aus ist).",
+    lp3: "Eine Seite zurück", lp3h: "Kurz drücken = vor, lang drücken = zurück.",
+    gPixel: "Pixel", fGreet: "Begrüßung", greetPh: "Hallo PC!", hGreet: "Zeigt Pixel beim Verbinden. Leer lassen für „Hallo PC!“.",
+    fTalk: "Pixel kommentiert", hTalk: "„Volle Power!“, „Mir ist heiss!“ und Co. auf der Pixel-Seite.",
+    fNoPcPixel: "Ohne PC", noPcPixel: "Pixel lebt weiter: tippen, zweimal tippen, halten …",
+    gConn: "Verbindung", fPort: "Port", portAuto: "Automatisch", portMissing: "{p} (nicht vorhanden)", refresh: "Aktualisieren",
+    hPort: "Automatisch findet jedes ESP32-C3-Board, auf dem PixelMon läuft.", fInterval: "Aktualisierung",
+    gUnits: "Einheiten & Ziele", fNet: "Netzwerk", fPing: "Ping-Ziel", hPing: "Hostname oder IP-Adresse für die Ping-Seite.",
+    gProg: "Programm", fLang: "Sprache", fAutostart: "Mit Windows starten", fNotify: "Benachrichtigung bei kritischen Werten",
+    hNotify: "Windows meldet sich höchstens alle 10 Minuten pro Wert.", fExit: "Beenden, wenn ESP getrennt", hExit: "Ohne ESP läuft PixelMon dann gar nicht im Hintergrund.",
+    kStatus: "Status", kFw: "Firmware auf dem ESP", kIni: "Einstellungsdatei",
+    st_connected: "Verbunden mit {p}", st_connecting: "Verbinde mit {p} …", st_wait: "Warte auf den ESP32-C3 …",
+    st_noreply: "ESP an {p} antwortet nicht – PixelMon-Firmware geflasht?", st_busy: "{p} ist belegt (serieller Monitor offen?)",
+    src_driver: "(NVIDIA-Treiber)", src_basic: "nur Auslastung und VRAM", src_energy: "Windows Energy Meter (nur Watt)", src_none: "nicht verfügbar",
+    offTitle: "Verbindung zu PixelMon getrennt",
+    offText: "PixelMon wurde beendet oder diese Sitzung ist abgelaufen. Öffne die Einstellungen erneut über das PixelMon-Symbol im Infobereich.",
+    m0: "GPU-Leistung", m1: "CPU-Leistung", m2: "CPU-Auslastung", m3: "GPU-Auslastung", m4: "Arbeitsspeicher", m5: "Grafikspeicher",
+    m6: "GPU-Temperatur", m7: "CPU-Temperatur", m8: "CPU-Takt", m9: "GPU-Takt", m10: "GPU-Lüfter", m11: "Netzwerk (Download)",
+    m12: "Datenträger", m13: "Uhrzeit", m14: "CPU+GPU-Leistung", m15: "Ping", m16: "Laufzeit (Uptime)",
+    m20: "Eigener Sensor 1", m21: "Eigener Sensor 2", m22: "Eigener Sensor 3", m23: "Eigener Sensor 4", m99: "Pixel (Gesicht)",
+  },
+  en: {
+    title: "PixelMon – Settings", version: "Version {v}",
+    boardHint: "This button works just like the real one.", boardLabel: "ESP32-C3 with live view",
+    bootTitle: "BOOT button: click = next page, hold = long-press action", bootAria: "Press the BOOT button",
+    oledAria: "Live image of the display", oledNone: "No image from the ESP yet", oledWait: "No ESP connected. Plug it in and the live image appears here.",
+    oledConnecting: "Connecting …",
+    gpuLbl: "GPU:", cpuLbl: "CPU power and temperature:",
+    cpuNotice: "For CPU power and CPU temperature, run LibreHardwareMonitor as administrator (or HWiNFO with “Shared Memory Support”).",
+    fwOld: "The ESP runs firmware {fw}. To use every feature (language, live image, show page now and more), flash the current PixelMon firmware.",
+    identify: "Blink the display", ledTest: "Test LED", send: "Send", sayPh: "Make Pixel say something", sayAria: "Message for Pixel",
+    tabPages: "Pages", tabDisplay: "Display", tabLed: "LED", tabButton: "Button & Pixel", tabSystem: "System", saved: "Saved",
+    tabsAria: "Settings",
+    pagesLead: "Enabled pages appear on the display in this order. Drag the handle to reorder (or focus the handle and use the arrow keys). Leave the label empty for the default text. Warning and critical apply from the value you enter. The monitor icon on the right puts a page on the display right away.",
+    hOn: "On", hPage: "Page and label", hTrend: "Trend", hNow: "Now", hWarn: "Warning", hCrit: "Critical",
+    move: "Move {n} (arrow up/down)", showAria: "Show {n} on the display now", showTitle: "Show on the display now",
+    onAria: "Show {n}", labelAria: "Display label for {n}", datePh: "Date",
+    warnAb: "Warning from", critAb: "Critical from", noThr: "no thresholds", face: "Face",
+    needLhm: "needs LHM / HWiNFO", na: "not available",
+    csPick: "Choose a sensor …", csLoading: "Loading sensors …", csNone: "Start LibreHardwareMonitor or HWiNFO",
+    csAria: "Sensor for {n}", csNoneChosen: "no sensor chosen", csMissing: "{s} (not found right now)",
+    gAlign: "Orientation", fRot: "Rotation", rot0: "Normal", rot2: "Rotated 180°", hRot: "For boards that stand with the USB plug on top.",
+    gBright: "Brightness", fBright: "Brightness", fNoPc: "Without PC", noPc0: "Show Pixel", noPc1: "Display off", hNoPc: "When PixelMon is not running or the PC is asleep.",
+    gSwitch: "Page switching", fAuto: "Switch automatically", off: "off", hAuto: "A long press on the button toggles this on the device too (see Button & Pixel).",
+    gGraph: "Trend graph", fGraph: "Style", gr0: "Area", gr1: "Line", gr2: "Off", fScale: "Scaling", sc0: "Fixed", sc1: "Automatic",
+    hScale: "Automatic zooms to the range of the last 72 values, so small changes become visible.",
+    gQuiet: "Quiet times", fNight: "Night mode", fNightRange: "Time range", to: "to", from: "Start", until: "End",
+    fNightBright: "Brightness at night", dispOff: "Display off",
+    fLocked: "When the PC is locked", lk0: "Normal", lk1: "Off", lk2: "Clock only", lk3: "Pixel only", hLocked: "Applies to Win + L and the lock screen.",
+    fMonOff: "Off when monitor is off", hMonOff: "Follows the “Turn off my screen” power setting.",
+    gWarn: "Warnings", fLedWarn: "On warning", lw0: "Off", lw1: "Blink", lw2: "Pulse", lw3: "Steady",
+    fLedCrit: "On critical value", lc1: "Blink fast", lc2: "Pulse fast",
+    fJump: "Jump to the page", hJump: "On a new warning the display immediately shows the affected page.",
+    gIdle: "Without warning", fLed: "LED", li1: "Brightness = load", li2: "Heartbeat", li3: "Glow", hLed: "The heartbeat gets faster the busier CPU or GPU are.",
+    fLedMax: "Maximum brightness", hLedMax: "The blue LED is very bright, a low value helps at night.",
+    gLong: "Long press on the button", lpAria: "Long-press action",
+    lp0: "Auto switching on/off", lp0h: "Pages switch on their own, another long press stops it.",
+    lp1: "Display on/off", lp1h: "Turns display and LED off, a short press wakes them up.",
+    lp2: "Jump to Pixel", lp2h: "Shows the Pixel page (or the first page if Pixel is off).",
+    lp3: "One page back", lp3h: "Short press = forward, long press = back.",
+    gPixel: "Pixel", fGreet: "Greeting", greetPh: "Hi PC!", hGreet: "Pixel shows this when connecting. Leave empty for “Hi PC!”.",
+    fTalk: "Pixel comments", hTalk: "“Full power!”, “So hot!” and friends on the Pixel page.",
+    fNoPcPixel: "Without PC", noPcPixel: "Pixel lives on: tap, double tap, hold …",
+    gConn: "Connection", fPort: "Port", portAuto: "Automatic", portMissing: "{p} (not present)", refresh: "Refresh",
+    hPort: "Automatic finds every ESP32-C3 board running PixelMon.", fInterval: "Update interval",
+    gUnits: "Units & targets", fNet: "Network", fPing: "Ping target", hPing: "Host name or IP address for the ping page.",
+    gProg: "Program", fLang: "Language", fAutostart: "Start with Windows", fNotify: "Notify on critical values",
+    hNotify: "Windows notifies at most every 10 minutes per value.", fExit: "Exit when the ESP is unplugged", hExit: "PixelMon then does not run in the background without the ESP.",
+    kStatus: "Status", kFw: "Firmware on the ESP", kIni: "Settings file",
+    st_connected: "Connected to {p}", st_connecting: "Connecting to {p} …", st_wait: "Waiting for the ESP32-C3 …",
+    st_noreply: "ESP on {p} does not respond – is the PixelMon firmware flashed?", st_busy: "{p} is busy (serial monitor open?)",
+    src_driver: "(NVIDIA driver)", src_basic: "load and VRAM only", src_energy: "Windows Energy Meter (power only)", src_none: "not available",
+    offTitle: "Connection to PixelMon lost",
+    offText: "PixelMon was closed or this session expired. Open the settings again from the PixelMon icon in the notification area.",
+    m0: "GPU power", m1: "CPU power", m2: "CPU load", m3: "GPU load", m4: "Memory (RAM)", m5: "Video memory (VRAM)",
+    m6: "GPU temperature", m7: "CPU temperature", m8: "CPU clock", m9: "GPU clock", m10: "GPU fan", m11: "Network (download)",
+    m12: "Disk", m13: "Time", m14: "CPU+GPU power", m15: "Ping", m16: "Uptime",
+    m20: "Custom sensor 1", m21: "Custom sensor 2", m22: "Custom sensor 3", m23: "Custom sensor 4", m99: "Pixel (face)",
+  },
+};
+let LANG = "de";
+const t = (k, vars) => {
+  let s = (I18N[LANG] && I18N[LANG][k]) ?? I18N.de[k] ?? k;
+  if (vars) for (const [a, b] of Object.entries(vars)) s = s.replaceAll("{" + a + "}", b);
+  return s;
+};
+function applyStaticTexts() {
+  document.documentElement.lang = LANG;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = t(e.dataset.i18n));
+  $("#board").setAttribute("aria-label", t("boardLabel"));
+  $("#oled").setAttribute("aria-label", t("oledAria"));
+  $("#boot").title = t("bootTitle");
+  $("#boot").setAttribute("aria-label", t("bootAria"));
+  $("#sayText").placeholder = t("sayPh");
+  $("#sayText").setAttribute("aria-label", t("sayAria"));
+  $(".tabs").setAttribute("aria-label", t("tabsAria"));
+}
+
+// ---------------------------------------------------------------- Grundlagen
+const T = new URLSearchParams(location.search).get("t") || "";
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+};
+async function api(path, body) {
+  const url = path + (path.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(T);
+  const opt = body ? { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) } : {};
+  const r = await fetch(url, opt);
+  if (r.status === 403) throw new Error("session");
+  return r.json();
+}
+
+let S = null;
+const touchedAt = {};
+let savedTimer;
+function saved() {
+  const s = $("#saved"); s.classList.add("show");
+  clearTimeout(savedTimer); savedTimer = setTimeout(() => s.classList.remove("show"), 1400);
+}
+function set(k, v) {
+  touchedAt[k] = Date.now();
+  if (S && k in S.cfg) S.cfg[k] = v;
+  return api("/api/set", { k, v: String(v) }).then(saved).catch(() => {});
+}
+const debounced = {};
+function setLater(k, v, ms = 450) {
+  touchedAt[k] = Date.now();
+  clearTimeout(debounced[k]); debounced[k] = setTimeout(() => set(k, v), ms);
+}
+const fresh = k => Date.now() - (touchedAt[k] || 0) < 2500;
+const mName = id => t("m" + id);
+
+// ---------------------------------------------------------------- Tabs
+function selectTab(name) {
+  if (!document.getElementById("pane-" + name)) name = "pages";
+  history.replaceState(null, "", "#" + name);
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === name));
+  document.querySelectorAll(".pane").forEach(p => p.hidden = p.id !== "pane-" + name);
+  if (name === "system") loadPorts();
+  if (name === "pages") loadSensors();
+}
+
+// ---------------------------------------------------------------- Formular-Bausteine
+const controls = [];
+let portSelect;
+function field(label, control, hint) {
+  const id = "f" + Math.random().toString(36).slice(2, 8);
+  return el("div", { class: "field" }, el("label", { for: id }, label), control(id), hint ? el("div", { class: "hint" }, hint) : null);
+}
+function seg(k, opts) {
+  return id => {
+    const box = el("div", { class: "seg", role: "group", id });
+    const btns = opts.map(([v, txt]) => {
+      const b = el("button", { type: "button", "aria-pressed": "false", onclick: () => { set(k, v); upd(); } }, txt);
+      box.append(b); return [v, b];
+    });
+    const upd = () => btns.forEach(([v, b]) => b.setAttribute("aria-pressed", String(S && S.cfg[k] == v)));
+    controls.push({ k, update: upd });
+    return box;
+  };
+}
+function range(k, min, max, fmt, step = 1) {
+  return id => {
+    const inp = el("input", { type: "range", id, min, max, step });
+    const out = el("output", { for: id });
+    inp.addEventListener("input", () => { out.textContent = fmt(+inp.value); setLater(k, inp.value, 120); });
+    controls.push({ k, update: () => { if (!fresh(k)) inp.value = S.cfg[k]; out.textContent = fmt(+inp.value); } });
+    return el("div", { class: "range" }, inp, out);
+  };
+}
+function toggle(k, getter, setter) {
+  return id => {
+    const inp = el("input", { type: "checkbox", role: "switch", id });
+    inp.addEventListener("change", () => setter ? setter(inp.checked) : set(k, inp.checked ? 1 : 0));
+    controls.push({ k, update: () => { if (!fresh(k)) inp.checked = getter ? getter() : !!S.cfg[k]; } });
+    return el("label", { class: "switch" }, inp, el("span"));
+  };
+}
+function text(k, placeholder, width = 220) {
+  return id => {
+    const inp = el("input", { type: "text", id, placeholder, style: `width:${width}px` });
+    inp.addEventListener("input", () => setLater(k, inp.value, 700));
+    controls.push({ k, update: () => { if (!fresh(k) && document.activeElement !== inp) inp.value = S.cfg[k]; } });
+    return inp;
+  };
+}
+const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+function timeInput(k, aria) {
+  const inp = el("input", { type: "time", "aria-label": aria });
+  inp.addEventListener("change", () => { const [h, m] = inp.value.split(":").map(Number); if (!isNaN(h)) set(k, h * 60 + m); });
+  controls.push({ k, update: () => { if (!fresh(k) && document.activeElement !== inp) inp.value = hm(S.cfg[k]); } });
+  return inp;
+}
+function group(title, ...fields) { return el("div", { class: "group" }, el("h2", {}, title), ...fields); }
+const pctFmt = v => Math.round(v / 2.55) + " %";
+
+function buildPanes() {
+  $("#pane-display").append(
+    group(t("gAlign"), field(t("fRot"), seg("rotation", [[0, t("rot0")], [2, t("rot2")]]), t("hRot"))),
+    group(t("gBright"),
+      field(t("fBright"), range("contrast", 1, 255, pctFmt)),
+      field(t("fNoPc"), seg("offNoPc", [[0, t("noPc0")], [1, t("noPc1")]]), t("hNoPc"))),
+    group(t("gSwitch"), field(t("fAuto"), range("autoSec", 0, 60, v => v ? v + " s" : t("off")), t("hAuto"))),
+    group(t("gGraph"),
+      field(t("fGraph"), seg("graph", [[0, t("gr0")], [1, t("gr1")], [2, t("gr2")]])),
+      field(t("fScale"), seg("graphScale", [[0, t("sc0")], [1, t("sc1")]]), t("hScale"))),
+    group(t("gQuiet"),
+      field(t("fNight"), toggle("nightOn")),
+      field(t("fNightRange"), () => el("div", { class: "times" }, timeInput("nightFrom", t("from")), t("to"), timeInput("nightTo", t("until")))),
+      field(t("fNightBright"), range("nightContrast", 0, 255, v => v ? pctFmt(v) : t("dispOff"))),
+      field(t("fLocked"), seg("offLocked", [[0, t("lk0")], [1, t("lk1")], [2, t("lk2")], [3, t("lk3")]]), t("hLocked")),
+      field(t("fMonOff"), toggle("offMonitor"), t("hMonOff")))
+  );
+  $("#pane-led").append(
+    group(t("gWarn"),
+      field(t("fLedWarn"), seg("ledWarn", [[0, t("lw0")], [1, t("lw1")], [2, t("lw2")], [3, t("lw3")]])),
+      field(t("fLedCrit"), seg("ledCrit", [[0, t("lw0")], [1, t("lc1")], [2, t("lc2")], [3, t("lw3")]])),
+      field(t("fJump"), toggle("jump"), t("hJump"))),
+    group(t("gIdle"),
+      field(t("fLed"), seg("ledIdle", [[0, t("lw0")], [1, t("li1")], [2, t("li2")], [3, t("li3")]]), t("hLed")),
+      field(t("fLedMax"), range("ledMax", 0, 255, pctFmt), t("hLedMax")))
+  );
+  const radios = (() => {
+    const box = el("div", { class: "radios", role: "radiogroup", "aria-label": t("lpAria") });
+    const inputs = [0, 1, 2, 3].map(v => {
+      const r = el("input", { type: "radio", name: "lp", value: v, onchange: () => set("longPress", v) });
+      box.append(el("label", { class: "radio" }, r, el("span", {}, t("lp" + v)), el("small", {}, t("lp" + v + "h"))));
+      return r;
+    });
+    controls.push({ k: "longPress", update: () => { if (!fresh("longPress")) inputs.forEach(r => r.checked = S.cfg.longPress == r.value); } });
+    return box;
+  })();
+  $("#pane-button").append(
+    group(t("gLong"), radios),
+    group(t("gPixel"),
+      field(t("fGreet"), text("greeting", t("greetPh"), 200), t("hGreet")),
+      field(t("fTalk"), toggle("pixelTalk"), t("hTalk")),
+      field(t("fNoPcPixel"), () => el("span", { style: "color:var(--muted)" }, t("noPcPixel"))))
+  );
+  $("#pane-system").append(
+    group(t("gConn"),
+      field(t("fPort"), id => {
+        const s = el("select", { id, onchange: () => set("port", s.value) });
+        const b = el("button", { class: "btn", type: "button", onclick: loadPorts }, t("refresh"));
+        controls.push({ k: "port", update: () => { if (!fresh("port") && document.activeElement !== s) s.value = S.cfg.port; } });
+        portSelect = s;
+        return el("div", { style: "display:flex;gap:8px" }, s, b);
+      }, t("hPort")),
+      field(t("fInterval"), seg("intervalMs", [[500, "0,5 s"], [1000, "1 s"], [2000, "2 s"]]))),
+    group(t("gUnits"),
+      field(t("fNet"), seg("netUnit", [[0, "Mbit/s"], [1, "MB/s"]])),
+      field(t("fPing"), text("pingHost", "1.1.1.1"), t("hPing"))),
+    group(t("gProg"),
+      field(t("fLang"), langSeg()),
+      field(t("fAutostart"), toggle("autostart", () => S.autostart, on => { touchedAt.autostart = Date.now(); S.autostart = on; api("/api/set", { k: "autostart", v: on ? 1 : 0 }).then(saved); })),
+      field(t("fNotify"), toggle("notifyCrit"), t("hNotify")),
+      field(t("fExit"), toggle("exitOnDisconnect"), t("hExit")),
+      el("dl", { class: "kv", id: "about" }))
+  );
+  $("#langBox").append(langSeg()());
+}
+function langSeg() {
+  return id => el("div", { class: "seg", role: "group", id, "aria-label": t("fLang") },
+    ...[["de", 0, "Deutsch"], ["en", 1, "English"]].map(([code, v, label]) =>
+      el("button", { type: "button", lang: code, "aria-pressed": String(LANG === code),
+        onclick: () => { if (LANG !== code) set("lang", v).then(() => location.reload()); } }, label)));
+}
+
+async function loadPorts() {
+  if (!portSelect) return;
+  try {
+    const ports = await api("/api/ports");
+    portSelect.replaceChildren(el("option", { value: "auto" }, t("portAuto")),
+      ...ports.map(p => el("option", { value: p.port }, p.name + (p.esp ? " (ESP)" : ""))));
+    if (S && !ports.some(p => p.port === S.cfg.port) && S.cfg.port !== "auto")
+      portSelect.append(el("option", { value: S.cfg.port }, t("portMissing", { p: S.cfg.port })));
+    if (S) portSelect.value = S.cfg.port;
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- Eigene Sensoren
+let sensorList = null, sensorSource = "", sensorTries = 0;
+async function loadSensors(force) {
+  if (!S || !S.metrics.some(m => m.sensor)) return;
+  if (sensorList && !force) return fillSensorSelects();
+  try {
+    const r = await api("/api/sensors");
+    sensorSource = r.source;
+    if (!r.ready && sensorTries++ < 8) { fillSensorSelects(); setTimeout(() => loadSensors(true), 1200); return; }
+    sensorList = r.list || [];
+    sensorTries = 0;
+  } catch (e) { sensorList = []; }
+  fillSensorSelects();
+}
+function fillSensorSelects() {
+  for (const m of S.metrics) {
+    const r = rows.get(m.id);
+    if (!r || !r.sel || document.activeElement === r.sel) continue;
+    const cur = m.sensor || { key: "" };
+    const opts = [el("option", { value: "" }, sensorList == null ? t("csLoading") : sensorList.length ? t("csPick") : t("csNone"))];
+    if (sensorList && sensorList.length) {
+      const groups = new Map();
+      for (const s of sensorList) { if (!groups.has(s.hw)) groups.set(s.hw, []); groups.get(s.hw).push(s); }
+      for (const [hw, list] of groups) {
+        opts.push(el("optgroup", { label: hw || "–" }, ...list.map(s => el("option", { value: s.key },
+          s.name + (s.value != null ? " – " + (Math.abs(s.value) < 100 ? +s.value.toFixed(1) : Math.round(s.value)) + " " + s.unit : "")))));
+      }
+    }
+    if (cur.key && !(sensorList || []).some(s => s.key === cur.key))
+      opts.push(el("option", { value: cur.key }, t("csMissing", { s: cur.name || cur.key })));
+    r.sel.replaceChildren(...opts);
+    r.sel.value = cur.key;
+    r.sel.disabled = !!sensorList && !sensorList.length && !cur.key;
+  }
+}
+
+// ---------------------------------------------------------------- Seitenliste
+const gripSvg = '<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>';
+const showSvg = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="3" width="13" height="8" rx="1.5"/><path d="M5.5 13.5h5M8 11v2.5"/></svg>';
+const rows = new Map();
+const hist = new Map();
+let dragId = null;
+
+function buildPages() {
+  const box = $("#pages");
+  box.replaceChildren(el("div", { class: "prow phead", "aria-hidden": "true" },
+    el("span"), el("span", {}, t("hOn")), el("span", {}, t("hPage")), el("span", {}, t("hTrend")),
+    el("span", {}, t("hNow")), el("div", { class: "thr" }, el("span", {}, t("hWarn")), el("span", {}, t("hCrit"))), el("span")));
+  rows.clear();
+  for (const m of S.metrics) {
+    const name = mName(m.id);
+    const grip = el("button", { class: "grip", type: "button", "aria-label": t("move", { n: name }) });
+    grip.innerHTML = gripSvg;
+    grip.addEventListener("keydown", e => {
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); move(m.id, e.key === "ArrowUp" ? -1 : 1, true); }
+    });
+    const sw = el("input", { type: "checkbox", role: "switch", "aria-label": t("onAria", { n: name }) });
+    sw.addEventListener("change", () => { set("on." + m.id, sw.checked ? 1 : 0); row.classList.toggle("off", !sw.checked); });
+    const lbl = el("input", { type: "text", maxlength: 14, placeholder: (m.sensor && m.sensor.name ? m.sensor.name.slice(0, 14) : m.defLabel) || t("datePh"), "aria-label": t("labelAria", { n: name }) });
+    lbl.value = m.label;
+    lbl.addEventListener("input", () => setLater("label." + m.id, lbl.value, 600));
+    let sel = null;
+    if (m.sensor) {
+      sel = el("select", { "aria-label": t("csAria", { n: name }) });
+      sel.addEventListener("focus", () => loadSensors(true));
+      sel.addEventListener("change", () => {
+        const s = (sensorList || []).find(x => x.key === sel.value);
+        const nm = s ? s.name.replace(/ \([A-Za-z]+\)$/, "") : "";
+        set("sensor." + m.id, s ? `${s.key}|${s.unit}|${nm}` : "");
+        lbl.placeholder = nm ? nm.slice(0, 14) : m.defLabel;
+        if (s && !sw.checked) { sw.checked = true; set("on." + m.id, 1); row.classList.remove("off"); }
+        hist.delete(m.id);
+      });
+    }
+    const val = el("div", { class: "val" });
+    const spark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    spark.setAttribute("class", "spark"); spark.setAttribute("viewBox", "0 0 64 22"); spark.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    spark.append(line);
+    const show = el("button", { class: "show", type: "button", title: t("showTitle"), "aria-label": t("showAria", { n: name }),
+      onclick: () => api("/api/action", { a: "goto", v: m.id }) });
+    show.innerHTML = showSvg;
+    let thr;
+    if (m.thr) {
+      const w = el("input", { type: "number", class: "w", step: "any", "aria-label": t("warnAb"), placeholder: "–" });
+      const c = el("input", { type: "number", class: "c", step: "any", "aria-label": t("critAb"), placeholder: "–" });
+      w.value = m.warn ?? ""; c.value = m.crit ?? "";
+      w.addEventListener("input", () => setLater("warn." + m.id, w.value, 600));
+      c.addEventListener("input", () => setLater("crit." + m.id, c.value, 600));
+      thr = el("div", { class: "thr" }, w, c, el("span", { class: "u" }, unitName(m)));
+    } else {
+      thr = el("div", { class: "thr" }, el("span", { class: "none" }, t("noThr")));
+    }
+    const nameBox = el("div", { class: "name" }, el("b", {}, name), m.id === 99 ? null : lbl,
+      sel ? el("div", { class: "sensor-pick" }, sel) : null);
+    const row = el("div", { class: "prow", draggable: "true", "data-id": m.id },
+      grip, el("label", { class: "switch" }, sw, el("span")), nameBox, spark, val, thr, show);
+    row.addEventListener("dragstart", e => {
+      if (e.target.closest && e.target.closest("input,select")) { e.preventDefault(); return; }
+      dragId = m.id; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move";
+    });
+    row.addEventListener("dragend", () => { row.classList.remove("dragging"); document.querySelectorAll(".prow.over").forEach(r => r.classList.remove("over")); });
+    row.addEventListener("dragover", e => { e.preventDefault(); row.classList.add("over"); });
+    row.addEventListener("dragleave", () => row.classList.remove("over"));
+    row.addEventListener("drop", e => {
+      e.preventDefault(); row.classList.remove("over");
+      if (dragId == null || dragId === m.id) return;
+      const ids = S.metrics.map(x => x.id).filter(x => x !== dragId);
+      ids.splice(ids.indexOf(m.id), 0, dragId);
+      reorder(ids);
+    });
+    rows.set(m.id, { row, sw, lbl, val, spark, line, show, sel, thr });
+    box.append(row);
+  }
+  updatePages();
+}
+function unitName(m) { return m.unit === "Mb/s" ? "Mbit/s" : m.unit; }
+function move(id, dir, refocus) {
+  const ids = S.metrics.map(x => x.id);
+  const i = ids.indexOf(id), j = i + dir;
+  if (j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  reorder(ids);
+  if (refocus) $(`.prow[data-id="${id}"] .grip`).focus();
+}
+function reorder(ids) {
+  S.metrics.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  const box = $("#pages");
+  ids.forEach(id => box.append(rows.get(id).row));
+  set("order", ids.join(","));
+}
+function drawSpark(r, m) {
+  let h = hist.get(m.id);
+  if (!h) hist.set(m.id, h = []);
+  if (m.raw != null && m.id !== 13 && m.id !== 16) { h.push(m.raw); if (h.length > 60) h.shift(); }
+  if (h.length < 2) { r.line.setAttribute("points", ""); return; }
+  let lo = Math.min(...h), hi = Math.max(...h);
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  r.line.setAttribute("points", h.map((v, i) => `${(64 * (i + 60 - h.length) / 59).toFixed(1)},${(20 - 18 * (v - lo) / (hi - lo)).toFixed(1)}`).join(" "));
+  r.spark.setAttribute("class", "spark" + (m.lvl ? " l" + m.lvl : ""));
+}
+function updatePages() {
+  const conn = S.status.state === "connected";
+  for (const m of S.metrics) {
+    const r = rows.get(m.id);
+    if (!r) continue;
+    if (!fresh("on." + m.id)) { r.sw.checked = m.on; r.row.classList.toggle("off", !m.on); }
+    r.show.disabled = !conn || !r.sw.checked;
+    if (m.sensor) { const u = r.thr.querySelector(".u"); if (u) u.textContent = m.unit; }
+    drawSpark(r, m);
+    if (m.id === 99) { r.val.className = "val na"; r.val.textContent = t("face"); continue; }
+    if (!m.avail) {
+      r.val.className = "val na";
+      r.val.textContent = m.sensor ? (m.sensor.key ? t("na") : sensorSource === "none" ? t("needLhm") : t("csNoneChosen"))
+        : (m.id === 1 || m.id === 7 || m.id === 14) ? t("needLhm") : t("na");
+      continue;
+    }
+    r.val.className = "val" + (m.lvl ? " l" + m.lvl : "");
+    r.val.replaceChildren(m.value, m.unit ? el("small", {}, unitName(m)) : "");
+  }
+}
+
+// ---------------------------------------------------------------- Status & Hardware
+function statusText(st) {
+  if (st.state === "connected") return t("st_connected", { p: st.port });
+  if (st.state === "handshake") return t("st_connecting", { p: st.port });
+  if (st.reason === "noreply") return t("st_noreply", { p: st.rport });
+  if (st.reason === "busy") return t("st_busy", { p: st.rport });
+  return t("st_wait");
+}
+function renderStatus() {
+  const st = S.status, src = S.sources;
+  $("#stText").textContent = statusText(st);
+  $("#dot").className = "dot" + (st.state === "connected" ? " on" : st.state === "handshake" ? " wait" : "");
+  $("#srcGpu").textContent = !src.running ? "–" : src.nvml ? `${src.gpuName || "NVIDIA"} ${t("src_driver")}` : t("src_basic");
+  $("#srcCpu").textContent = !src.running ? "–" : src.cpuSrc === "lhm" ? "LibreHardwareMonitor" : src.cpuSrc === "hwinfo" ? "HWiNFO" : src.cpuSrc === "energy" ? t("src_energy") : t("src_none");
+  $("#cpuNotice").hidden = !!src.cpuOk || !src.running;
+  $("#ver").textContent = t("version", { v: S.version });
+  const old = st.state === "connected" && st.fw && parseFloat(st.fw) < 2.2;
+  const fn = $("#fwNotice");
+  fn.hidden = !old;
+  if (old) fn.textContent = t("fwOld", { fw: st.fw });
+  const conn = st.state === "connected";
+  ["#aIdentify", "#aLed", "#boot", "#sayForm button", "#sayText"].forEach(s => $(s).disabled = !conn);
+  $("#about").replaceChildren(
+    el("dt", {}, t("kStatus")), el("dd", {}, statusText(st)),
+    el("dt", {}, t("kFw")), el("dd", {}, st.fw || "–"),
+    el("dt", {}, t("kIni")), el("dd", {}, st.ini || "–"));
+}
+
+const cv = $("#oled"), cx = cv.getContext("2d");
+(() => { const d = window.devicePixelRatio || 1; cv.width = 288 * d; cv.height = 160 * d; cx.setTransform(d, 0, 0, d, 0, 0); })();
+function drawOled(hex, rot) {
+  cx.clearRect(0, 0, 288, 160);
+  cx.fillStyle = "#0b1015";
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 72; x++) cx.fillRect(x * 4 + .5, y * 4 + .5, 3, 3);
+  if (!hex) return;
+  cx.fillStyle = "#eaf2ff"; cx.shadowColor = "rgba(160,200,255,.55)"; cx.shadowBlur = 4;
+  cx.beginPath();
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 72; x++) {
+    const b = parseInt(hex.substr(((y >> 3) * 72 + x) * 2, 2), 16);
+    if ((b >> (y & 7)) & 1) {
+      const px = rot === 2 ? 71 - x : x, py = rot === 2 ? 39 - y : y;
+      cx.rect(px * 4 + .25, py * 4 + .25, 3.5, 3.5);
+    }
+  }
+  cx.fill(); cx.shadowBlur = 0;
+}
+function drawLed(v) {
+  const l = $("#led");
+  if (v == null || v <= 0) { l.style.background = ""; l.style.boxShadow = ""; return; }
+  const a = Math.min(1, v / 255);
+  l.style.background = `rgba(${61 + 140 * a},${155 + 80 * a},255,${.35 + .65 * a})`;
+  l.style.boxShadow = `0 0 ${4 + 14 * a}px ${2 + 5 * a}px rgba(61,155,255,${.55 * a})`;
+}
+drawOled(null);
+let fbBusy = false;
+async function pollFb() {
+  if (!document.hidden && S && S.status.state === "connected" && !fbBusy) {
+    fbBusy = true;
+    try {
+      const f = await api("/api/fb");
+      const e = $("#oledEmpty");
+      e.hidden = !!f.fb; if (!f.fb) e.textContent = t("oledNone");
+      if (f.fb) drawOled(f.fb, f.rot);
+      drawLed(f.led);
+    } catch (e) {}
+    fbBusy = false;
+  } else if (S && S.status.state !== "connected") {
+    drawOled(null); drawLed(0);
+    const e = $("#oledEmpty"); e.hidden = false;
+    e.textContent = S.status.state === "handshake" ? t("oledConnecting") : t("oledWait");
+  }
+  setTimeout(pollFb, 200);
+}
+
+// Virtueller BOOT-Taster
+let pressT = 0, holdTimer;
+const boot = $("#boot");
+boot.addEventListener("pointerdown", e => {
+  if (boot.disabled) return;
+  boot.setPointerCapture(e.pointerId);
+  pressT = Date.now(); boot.classList.add("held");
+  holdTimer = setTimeout(() => { pressT = 0; api("/api/action", { a: "press", v: 1 }); }, 700);
+});
+boot.addEventListener("pointerup", () => {
+  boot.classList.remove("held"); clearTimeout(holdTimer);
+  if (pressT) api("/api/action", { a: "press", v: 0 });
+  pressT = 0;
+});
+boot.addEventListener("pointercancel", () => { boot.classList.remove("held"); clearTimeout(holdTimer); pressT = 0; });
+boot.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api("/api/action", { a: "press", v: e.shiftKey ? 1 : 0 }); } });
+$("#aIdentify").addEventListener("click", () => api("/api/action", { a: "identify" }));
+$("#aLed").addEventListener("click", () => api("/api/action", { a: "ledtest" }));
+$("#sayForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const x = $("#sayText");
+  if (!x.value.trim()) return;
+  api("/api/action", { a: "msg", v: x.value.trim(), s: 8 }).then(() => { x.value = ""; });
+});
+document.querySelectorAll(".tab").forEach(x => x.addEventListener("click", () => selectTab(x.dataset.tab)));
+$(".tabs").addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" || !e.target.classList.contains("tab")) return;
+  const tabs = [...document.querySelectorAll(".tab")];
+  const i = tabs.findIndex(x => x.getAttribute("aria-selected") === "true");
+  const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+  selectTab(n.dataset.tab); n.focus();
+});
+
+// ---------------------------------------------------------------- Polling
+let built = false;
+function offline(on) { $("#offline").classList.toggle("show", on); }
+async function poll() {
+  try {
+    S = await api("/api/state");
+    offline(false);
+    if (!built) {
+      LANG = S.cfg.lang === 1 ? "en" : "de";
+      applyStaticTexts();
+      buildPanes();
+      buildPages();
+      built = true;
+      selectTab(location.hash.slice(1) || "pages");
+      loadPorts();
+      loadSensors();
+    } else updatePages();
+    controls.forEach(c => c.update());
+    renderStatus();
+  } catch (e) {
+    if (!built) applyStaticTexts();
+    offline(true);
+  }
+  setTimeout(poll, document.hidden ? 5000 : 1000);
+}
+window.addEventListener("pagehide", () => navigator.sendBeacon("/api/action?t=" + encodeURIComponent(T) + "&a=bye"));
+poll();
+pollFb();
+</script>
+</body>
+</html>
