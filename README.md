@@ -37,10 +37,12 @@ It connects over the chip's native USB (USB Serial/JTAG, VID 303A).
 
 ## Quick start
 
-1. Flash `dist/PixelMon-ESP32C3.bin` with [ESPHome Web](https://web.esphome.io) (Chrome/Edge):
+Download the files from the [latest release](https://github.com/Screase3D/Pixel-Monitor/releases/latest) (also in `dist/`).
+
+1. Flash `PixelMon-ESP32C3.bin` with [ESPHome Web](https://web.esphome.io) (Chrome/Edge):
    Connect → Install → choose the file. It is a merged image written at address 0x0.
    If the board is not detected, hold BOOT while plugging it in.
-2. Download `dist/PixelMon.exe` and start it. The settings window opens and PixelMon stays in the notification area.
+2. Start `PixelMon.exe`. The settings window opens and PixelMon stays in the notification area.
    Windows SmartScreen may warn because the exe is not signed.
 3. Plug in the ESP. It is found automatically.
 
@@ -112,6 +114,11 @@ The ESP falls back to Pixel when no `D` line arrives for 4 seconds.
 The settings UI is served by a small HTTP server inside PixelMon that only binds to `127.0.0.1`, uses a random token per
 session, checks the `Host` header and runs only while the settings window is open.
 
+## License
+
+MIT, see [LICENSE](LICENSE). The files in `windows/third_party/webview2` keep their own licenses
+(WebView2 SDK header: Microsoft, BSD-style; OpenWebView2Loader: ISC).
+
 ---
 
 ## Deutsch
@@ -120,11 +127,14 @@ Ein kleines ESP32-C3-Board mit 0,42"-OLED wird zum Desktop-Begleiter und PC-Moni
 mit animierten Augen; am Windows-PC zeigt es GPU-/CPU-Leistung, Temperaturen, Auslastung, RAM, Netzwerk und mehr.
 Die Seiten wechselst du mit dem BOOT-Taster.
 
-**Einrichten:** `dist/PixelMon-ESP32C3.bin` über [ESPHome Web](https://web.esphome.io) flashen (Connect → Install → Datei),
-dann `dist/PixelMon.exe` starten und den ESP einstecken. Die Sprache stellst du oben rechts im Einstellungsfenster um.
+**Einrichten:** Die Dateien gibt es im [neuesten Release](https://github.com/Screase3D/Pixel-Monitor/releases/latest)
+(und in `dist/`). `PixelMon-ESP32C3.bin` über [ESPHome Web](https://web.esphome.io) flashen (Connect → Install → Datei),
+dann `PixelMon.exe` starten und den ESP einstecken. Die Sprache stellst du oben rechts im Einstellungsfenster um.
 
 **CPU-Watt und CPU-Temperatur** brauchen LibreHardwareMonitor (als Administrator) oder HWiNFO mit „Shared Memory Support“.
 Damit lassen sich auch beliebige weitere Sensoren als eigene Seiten anzeigen.
 
 **Ohne ESP** wartet PixelMon nur im Infobereich, ohne Timer und ohne Sensorabfragen. Mit „Beenden, wenn ESP getrennt“
 läuft es dann gar nicht mehr.
+
+Lizenz: MIT (siehe [LICENSE](LICENSE)).
